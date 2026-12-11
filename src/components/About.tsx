@@ -1,4 +1,3 @@
-import React from 'react';
 import CertificationSlideshow from './CertificationSlideshow';
 import './About.css';
 

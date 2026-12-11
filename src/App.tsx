@@ -1,18 +1,18 @@
-import React, { Suspense, lazy } from 'react';
+import { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router';
-import Navbar from './components/Navbar.jsx';
-import Footer from './components/Footer.jsx';
-import Home from './pages/Home.jsx';
-import ScrollToTop from './components/ScrollToTop.jsx';
+import Navbar from './components/Navbar.tsx';
+import Footer from './components/Footer.tsx';
+import Home from './pages/Home.tsx';
+import ScrollToTop from './components/ScrollToTop.tsx';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { ENABLED_FEATURES } from './config';
 import './App.css';
 
-const AboutUs = lazy(() => import('./pages/AboutUs.jsx'));
-const Achievements = lazy(() => import('./pages/Achievements.jsx'));
-const Trainers = lazy(() => import('./pages/Trainers.jsx'));
-const Contacts = lazy(() => import('./pages/Contacts.jsx'));
+const AboutUs = lazy(() => import('./pages/AboutUs.tsx'));
+const Achievements = lazy(() => import('./pages/Achievements.tsx'));
+const Trainers = lazy(() => import('./pages/Trainers.tsx'));
+const Contacts = lazy(() => import('./pages/Contacts.tsx'));
 
 function App() {
   return (

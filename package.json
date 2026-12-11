@@ -2,6 +2,7 @@
   "name": "mdance-website",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.1.1",
@@ -12,7 +13,9 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b",
+    "lint": "oxlint",
     "serve": "vite preview"
   },
   "browserslist": {
@@ -30,8 +33,14 @@
   "devDependencies": {
     "@babel/core": "^8.1.7",
     "@rolldown/plugin-babel": "^0.3.2",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "babel-plugin-react-compiler": "^1.0.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "oxlint": "^1.97.0",
+    "typescript": "^7.0.2",
     "vite": "^8.4.2"
   }
 }

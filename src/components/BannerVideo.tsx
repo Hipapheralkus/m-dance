@@ -1,4 +1,3 @@
-import React from 'react';
 import './BannerVideo.css';
 import bannerVideo from '../assets/banner-video.mp4';
 import bannerPoster from '../assets/banner-poster.webp';

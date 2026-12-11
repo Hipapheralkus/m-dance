@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-export default function useScrollLock(isLocked) {
+export default function useScrollLock(isLocked: boolean): void {
   useEffect(() => {
     if (!isLocked) return undefined;
     const previous = document.body.style.overflow;

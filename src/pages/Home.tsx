@@ -1,26 +1,27 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useEffectEvent } from 'react';
 import BannerVideo from '../components/BannerVideo';
 import About from '../components/About';
 import YouTubeVideos from '../components/YouTubeVideos';
 import GalleryGrid, { Lightbox } from '../components/Gallery';
-import AktivniMestoBanner from '../components/AktivniMestoBanner.jsx';
+import AktivniMestoBanner from '../components/AktivniMestoBanner.tsx';
 import useScrollLock from '../hooks/useScrollLock';
+import type { Direction } from '../types';
 import './Home.css';
 
-const generateHomeImages = (count) =>
+const generateHomeImages = (count: number): string[] =>
   Array.from({ length: count }, (_, i) => `/images/gallery/image${i + 1}.webp`);
 
 const homeImages = generateHomeImages(38);
 
 const Home = () => {
-  const [selectedImage, setSelectedImage] = useState(null);
+  const [selectedImage, setSelectedImage] = useState<number | null>(null);
 
   useScrollLock(selectedImage !== null);
 
-  const openLightbox = (index) => setSelectedImage(index);
+  const openLightbox = (index: number) => setSelectedImage(index);
   const closeLightbox = () => setSelectedImage(null);
 
-  const navigateImage = (direction) => {
+  const navigateImage = (direction: Direction) => {
     if (selectedImage === null) return;
     const newIndex = selectedImage + direction;
     if (newIndex >= 0 && newIndex < homeImages.length) {
@@ -28,16 +29,19 @@ const Home = () => {
     }
   };
 
+  // Effect Event: always sees the latest state, so the listener is added once.
+  const onKeyDown = useEffectEvent((e: KeyboardEvent) => {
+    if (selectedImage === null) return;
+    if (e.key === 'Escape') closeLightbox();
+    if (e.key === 'ArrowRight') navigateImage(1);
+    if (e.key === 'ArrowLeft') navigateImage(-1);
+  });
+
   useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (selectedImage === null) return;
-      if (e.key === 'Escape') closeLightbox();
-      if (e.key === 'ArrowRight') navigateImage(1);
-      if (e.key === 'ArrowLeft') navigateImage(-1);
-    };
+    const handleKeyDown = (e: KeyboardEvent) => onKeyDown(e);
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedImage]);
+  }, []);
 
   return (
     <div className="home">

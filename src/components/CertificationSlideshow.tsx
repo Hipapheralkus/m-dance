@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import './CertificationSlideshow.css';
 
 const certificationImages = [
@@ -15,7 +15,7 @@ const CertificationSlideshow = () => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const total = certificationImages.length;
-  const containerRef = useRef(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (isPaused) return undefined;
@@ -25,7 +25,7 @@ const CertificationSlideshow = () => {
     return () => clearInterval(interval);
   }, [isPaused, total]);
 
-  const goTo = (index) => {
+  const goTo = (index: number) => {
     setCurrentImageIndex(((index % total) + total) % total);
   };
 

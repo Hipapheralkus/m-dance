@@ -1,8 +1,41 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import './Trainers.css';
 import useScrollLock from '../hooks/useScrollLock';
+import type { FocusReturnTarget } from '../types';
 
-const trainers = [
+/** An external link inside a bio paragraph. */
+interface BioLink {
+  href: string;
+  text: string;
+}
+
+/** A bio paragraph: plain text runs interleaved with links. */
+type BioParagraph = (string | BioLink)[];
+
+interface TrainerImage {
+  path: string;
+  alt: string;
+}
+
+interface Trainer {
+  id: number;
+  name: string;
+  title: string;
+  photo: string;
+  bio: BioParagraph[] | null;
+  certifications: TrainerImage[];
+  scans: TrainerImage[];
+}
+
+interface TrainersLightboxState {
+  isOpen: boolean;
+  /** Index into `images`. */
+  currentIndex: number;
+  images: TrainerImage[];
+  trainerName: string;
+}
+
+const trainers: Trainer[] = [
   {
     id: 1,
     name: 'Marcela Šmrhová',
@@ -117,7 +150,7 @@ const trainers = [
   }
 ];
 
-const renderBio = (bio) =>
+const renderBio = (bio: BioParagraph[]) =>
   bio.map((paragraph, pIdx) => (
     <p key={pIdx} className="trainer-bio-paragraph">
       {paragraph.map((part, idx) =>
@@ -133,7 +166,7 @@ const renderBio = (bio) =>
   ));
 
 const Trainers = () => {
-  const [lightbox, setLightbox] = useState({
+  const [lightbox, setLightbox] = useState<TrainersLightboxState>({
     isOpen: false,
     currentIndex: 0,
     images: [],
@@ -142,10 +175,10 @@ const Trainers = () => {
 
   useScrollLock(lightbox.isOpen);
 
-  const lastFocusedRef = useRef(null);
-  const closeButtonRef = useRef(null);
+  const lastFocusedRef = useRef<FocusReturnTarget | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
-  const openLightbox = (images, index, trainerName, triggerEl) => {
+  const openLightbox = (images: TrainerImage[], index: number, trainerName: string, triggerEl?: HTMLElement) => {
     lastFocusedRef.current = triggerEl || document.activeElement;
     setLightbox({ isOpen: true, currentIndex: index, images, trainerName });
   };
@@ -167,7 +200,7 @@ const Trainers = () => {
 
   useEffect(() => {
     if (!lightbox.isOpen) return undefined;
-    const handleKeyDown = (e) => {
+    const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') closeLightbox();
       else if (e.key === 'ArrowRight') nextImage();
       else if (e.key === 'ArrowLeft') prevImage();
@@ -181,6 +214,10 @@ const Trainers = () => {
     if (closeButtonRef.current) closeButtonRef.current.focus();
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [lightbox.isOpen]);
+
+  // openLightbox/prevImage/nextImage keep currentIndex within images, so this is
+  // only undefined in states the UI cannot reach; the guard below narrows it.
+  const currentImage = lightbox.images[lightbox.currentIndex];
 
   return (
     <div className="trainers-page">
@@ -253,7 +290,7 @@ const Trainers = () => {
         </div>
       </div>
 
-      {lightbox.isOpen && (
+      {lightbox.isOpen && currentImage && (
         <div
           className="lightbox"
           onClick={closeLightbox}
@@ -282,8 +319,8 @@ const Trainers = () => {
 
             <div className="lightbox-image-container">
               <img
-                src={lightbox.images[lightbox.currentIndex].path}
-                alt={`${lightbox.trainerName} ${lightbox.images[lightbox.currentIndex].alt}`}
+                src={currentImage.path}
+                alt={`${lightbox.trainerName} ${currentImage.alt}`}
                 loading="lazy"
               />
               <div className="image-counter">

@@ -1,5 +1,4 @@
-// src/components/AktivniMestoBanner.jsx
-import React from 'react';
+// src/components/AktivniMestoBanner.tsx
 import './AktivniMestoBanner.css';
 
 const AktivniMestoBanner = () => {

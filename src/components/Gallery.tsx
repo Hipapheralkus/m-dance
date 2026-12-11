@@ -1,18 +1,35 @@
-import React, { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect, useEffectEvent, type MouseEvent as ReactMouseEvent } from 'react';
 import { useSwipeable } from 'react-swipeable';
+import type { Direction, FocusReturnTarget } from '../types';
 import './Gallery.css';
+
+type GalleryLayout = 'grid' | 'scrollable';
+
+interface GalleryProps {
+    images: readonly string[];
+    onImageClick: (index: number) => void;
+    layout?: GalleryLayout;
+}
+
+interface LightboxProps {
+    /** Index into `images` of the open image, or null when the lightbox is closed. */
+    selectedImage: number | null;
+    closeLightbox: () => void;
+    navigateImage: (direction: Direction) => void;
+    images: readonly string[];
+}
 
 // Generate path to a 400px wide miniature version of an image.
 // Thumbnails live next to the original image with a `-min` suffix
 // and `.webp` extension. Example: `image.jpg` -> `image-min.webp`.
-const getThumbnailPath = (image) => {
+const getThumbnailPath = (image: string): string => {
     const dotIndex = image.lastIndexOf('.');
     if (dotIndex === -1) return image;
     return `${image.slice(0, dotIndex)}-min.webp`;
 };
 
-const Gallery = ({ images, onImageClick, layout = 'grid' }) => {
-    const scrollContainerRef = useRef(null);
+const Gallery = ({ images, onImageClick, layout = 'grid' }: GalleryProps) => {
+    const scrollContainerRef = useRef<HTMLDivElement>(null);
     const isDraggingRef = useRef(false);
     const startXRef = useRef(0);
     const scrollLeftRef = useRef(0);
@@ -21,20 +38,22 @@ const Gallery = ({ images, onImageClick, layout = 'grid' }) => {
     const gridClass = layout === 'scrollable' ? 'gallery-grid scrollable' : 'gallery-grid';
     const showArrows = layout === 'scrollable' && images && images.length > 4;
 
-    const scroll = (direction) => {
+    const scroll = (direction: Direction) => {
         if (scrollContainerRef.current) {
             const scrollAmount = scrollContainerRef.current.offsetWidth * 0.8;
             scrollContainerRef.current.scrollBy({ left: direction * scrollAmount, behavior: 'smooth' });
         }
     };
 
-    const onMouseDown = (e) => {
+    // The mouse handlers are attached to the scroll container itself, so
+    // e.currentTarget is the element held by scrollContainerRef.
+    const onMouseDown = (e: ReactMouseEvent<HTMLDivElement>) => {
         if (layout !== 'scrollable') return;
         isDraggingRef.current = true;
         setHasDragged(false);
-        startXRef.current = e.pageX - scrollContainerRef.current.offsetLeft;
-        scrollLeftRef.current = scrollContainerRef.current.scrollLeft;
-        scrollContainerRef.current.classList.add('active');
+        startXRef.current = e.pageX - e.currentTarget.offsetLeft;
+        scrollLeftRef.current = e.currentTarget.scrollLeft;
+        e.currentTarget.classList.add('active');
     };
 
     const onMouseLeave = () => {
@@ -49,13 +68,13 @@ const Gallery = ({ images, onImageClick, layout = 'grid' }) => {
         scrollContainerRef.current?.classList.remove('active');
     };
 
-    const onMouseMove = (e) => {
+    const onMouseMove = (e: ReactMouseEvent<HTMLDivElement>) => {
         if (!isDraggingRef.current || layout !== 'scrollable') return;
         e.preventDefault();
-        const x = e.pageX - scrollContainerRef.current.offsetLeft;
+        const x = e.pageX - e.currentTarget.offsetLeft;
         const walk = (x - startXRef.current) * 2;
         if (Math.abs(walk) > 5) setHasDragged(true);
-        scrollContainerRef.current.scrollLeft = scrollLeftRef.current - walk;
+        e.currentTarget.scrollLeft = scrollLeftRef.current - walk;
     };
 
     return (
@@ -112,18 +131,18 @@ const Gallery = ({ images, onImageClick, layout = 'grid' }) => {
     );
 };
 
-export const Lightbox = ({ selectedImage, closeLightbox, navigateImage, images }) => {
+export const Lightbox = ({ selectedImage, closeLightbox, navigateImage, images }: LightboxProps) => {
     const [isSwiping, setIsSwiping] = useState(false);
-    const imgRefs = useRef({});
-    const closeBtnRef = useRef(null);
-    const lastFocusedRef = useRef(null);
+    const imgRefs = useRef<Record<number, HTMLImageElement | null>>({});
+    const closeBtnRef = useRef<HTMLButtonElement>(null);
+    const lastFocusedRef = useRef<FocusReturnTarget | null>(null);
 
     // Imperatively apply transforms to lightbox images (CSP-safe — CSSOM mutation,
     // not the inline `style` attribute, so works under `style-src-attr 'none'`).
-    const applyTransform = (deltaX) => {
+    const applyTransform = (deltaX: number) => {
         const sel = selectedImage;
         if (sel === null) return;
-        const apply = (idx, baseExpr) => {
+        const apply = (idx: number, baseExpr: string) => {
             const el = imgRefs.current[idx];
             if (!el) return;
             el.style.transform = baseExpr.replace('${dx}', `${deltaX}px`);
@@ -134,10 +153,12 @@ export const Lightbox = ({ selectedImage, closeLightbox, navigateImage, images }
     };
 
     const handlers = useSwipeable({
+        // selectedImage can be null here: with trackMouse, a mouse swipe that
+        // outlives the lightbox (e.g. Escape mid-drag) still ends in onSwiped.
         onSwiped: (eventData) => {
-            if (eventData.dir === 'Left' && selectedImage < images.length - 1) {
+            if (eventData.dir === 'Left' && selectedImage !== null && selectedImage < images.length - 1) {
                 navigateImage(1);
-            } else if (eventData.dir === 'Right' && selectedImage > 0) {
+            } else if (eventData.dir === 'Right' && selectedImage !== null && selectedImage > 0) {
                 navigateImage(-1);
             }
             applyTransform(0);
@@ -148,30 +169,39 @@ export const Lightbox = ({ selectedImage, closeLightbox, navigateImage, images }
             setIsSwiping(true);
         },
         trackMouse: true,
-        preventDefaultTouchmoveEvent: true,
+        // react-swipeable v7 name of the former `preventDefaultTouchmoveEvent` option.
+        preventScrollOnSwipe: true,
         delta: 5,
     });
 
     useEffect(() => {
         if (selectedImage !== null) {
-            if (selectedImage < images.length - 1) {
+            const next = images[selectedImage + 1];
+            if (next !== undefined) {
                 const nextImg = new Image();
-                nextImg.src = images[selectedImage + 1];
+                nextImg.src = next;
             }
-            if (selectedImage > 0) {
+            const prev = selectedImage > 0 ? images[selectedImage - 1] : undefined;
+            if (prev !== undefined) {
                 const prevImg = new Image();
-                prevImg.src = images[selectedImage - 1];
+                prevImg.src = prev;
             }
         }
     }, [selectedImage, images]);
 
-    useEffect(() => {
-        // Reset transform / transition each time a new image is selected.
+    // Effect Event: reads the latest selectedImage without making applyTransform
+    // (recreated on every render) a dependency of the effect below.
+    const resetTransform = useEffectEvent(() => {
         Object.values(imgRefs.current).forEach((el) => {
             if (!el) return;
             el.style.transition = 'transform 0.3s ease-out';
         });
         applyTransform(0);
+    });
+
+    useEffect(() => {
+        // Reset transform / transition each time a new image is selected.
+        resetTransform();
     }, [selectedImage]);
 
     useEffect(() => {
@@ -186,7 +216,7 @@ export const Lightbox = ({ selectedImage, closeLightbox, navigateImage, images }
         if (selectedImage === null) return undefined;
         lastFocusedRef.current = document.activeElement;
         const t = setTimeout(() => closeBtnRef.current?.focus(), 0);
-        const onKey = (e) => {
+        const onKey = (e: KeyboardEvent) => {
             if (e.key === 'Tab') {
                 e.preventDefault();
                 closeBtnRef.current?.focus();
@@ -204,9 +234,9 @@ export const Lightbox = ({ selectedImage, closeLightbox, navigateImage, images }
 
     if (selectedImage === null) return null;
 
-    const renderImage = (index) => {
+    const renderImage = (index: number) => {
         if (index < 0 || index >= images.length) return null;
-        let zClass;
+        let zClass: string;
         if (index === selectedImage) zClass = 'lb-img lb-img-current';
         else if (index === selectedImage - 1) zClass = 'lb-img lb-img-prev';
         else if (index === selectedImage + 1) zClass = 'lb-img lb-img-next';

@@ -2,13 +2,14 @@ import { defineConfig } from 'vite'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
 
-const VENDOR_CHUNKS = {
+// Chunk name -> npm packages bundled into that chunk.
+const VENDOR_CHUNKS: Record<string, readonly string[]> = {
   'vendor-react': ['react', 'react-dom', 'react-router'],
   'vendor-swipeable': ['react-swipeable'],
   'vendor-vercel': ['@vercel/analytics', '@vercel/speed-insights'],
 }
 
-const matchVendor = (id) => {
+const matchVendor = (id: string): string | undefined => {
   if (!id.includes('node_modules')) return undefined
   for (const [chunk, pkgs] of Object.entries(VENDOR_CHUNKS)) {
     if (pkgs.some((p) => id.includes(`/node_modules/${p}/`) || id.includes(`\\node_modules\\${p}\\`))) {

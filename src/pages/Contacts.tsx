@@ -1,9 +1,16 @@
-import React from 'react';
 import './Contacts.css';
 import { InstagramIcon, FacebookIcon, YouTubeIcon } from '../components/icons';
 
+interface TrainingLocation {
+  id: number;
+  name: string;
+  address: string;
+  /** Google Maps embed URL for the location's iframe. */
+  mapEmbedUrl: string;
+}
+
 const Contacts = () => {
-  const locations = [
+  const locations: TrainingLocation[] = [
     {
       id: 1,
       name: 'Gymnázium Jana Keplera',
@@ -71,7 +78,7 @@ const Contacts = () => {
                     src={location.mapEmbedUrl}
                     width="100%"
                     height="300"
-                    allowFullScreen=""
+                    allowFullScreen
                     loading="lazy"
                     referrerPolicy="no-referrer-when-downgrade"
                     sandbox="allow-scripts allow-same-origin allow-popups allow-forms"

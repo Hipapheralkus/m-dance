@@ -1,18 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useEffectEvent } from 'react';
 import './AboutUs.css';
 import Gallery, { Lightbox } from '../components/Gallery';
 import useScrollLock from '../hooks/useScrollLock';
+import type { Direction } from '../types';
 
 // Helper function to generate image paths
-const generateImagePaths = (section, count) => {
+const generateImagePaths = (section: string, count: number): string[] => {
     return Array.from({ length: count }, (_, i) =>
         `/images/o-nas/${section}/${section}-${(i + 1).toString().padStart(2, '0')}.webp`
     );
 };
 
 const AboutUs = () => {
-    const [selectedImage, setSelectedImage] = useState(null);
-    const [activeGallery, setActiveGallery] = useState([]);
+    const [selectedImage, setSelectedImage] = useState<number | null>(null);
+    const [activeGallery, setActiveGallery] = useState<string[]>([]);
 
     // --- Image arrays for each section ---
     const snyImages = generateImagePaths('sny', 13);
@@ -29,7 +30,7 @@ const AboutUs = () => {
 
     useScrollLock(selectedImage !== null);
 
-    const openLightbox = (images, index) => {
+    const openLightbox = (images: string[], index: number) => {
         setActiveGallery(images);
         setSelectedImage(index);
     };
@@ -39,7 +40,7 @@ const AboutUs = () => {
         setActiveGallery([]);
     };
 
-    const navigateImage = (direction) => {
+    const navigateImage = (direction: Direction) => {
         if (selectedImage === null) return;
         const newIndex = selectedImage + direction;
         if (newIndex >= 0 && newIndex < activeGallery.length) {
@@ -47,18 +48,20 @@ const AboutUs = () => {
         }
     };
 
-    // Keyboard navigation for lightbox
-    useEffect(() => {
-        const handleKeyDown = (e) => {
-            if (selectedImage === null) return;
-            if (e.key === 'Escape') closeLightbox();
-            if (e.key === 'ArrowRight') navigateImage(1);
-            if (e.key === 'ArrowLeft') navigateImage(-1);
-        };
+    // Keyboard navigation for lightbox. Effect Event: always sees the latest
+    // state, so the listener is added once.
+    const onKeyDown = useEffectEvent((e: KeyboardEvent) => {
+        if (selectedImage === null) return;
+        if (e.key === 'Escape') closeLightbox();
+        if (e.key === 'ArrowRight') navigateImage(1);
+        if (e.key === 'ArrowLeft') navigateImage(-1);
+    });
 
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => onKeyDown(e);
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [selectedImage, activeGallery]);
+    }, []);
 
     return (
         <div className="o-nas-page">

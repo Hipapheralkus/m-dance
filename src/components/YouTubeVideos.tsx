@@ -1,9 +1,16 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import './YouTubeVideos.css';
 import useScrollLock from '../hooks/useScrollLock';
 import { PlayIcon } from './icons';
+import type { FocusReturnTarget } from '../types';
 
-const videos = [
+interface YouTubeVideo {
+  /** YouTube video ID (used for the thumbnail and the embed URL). */
+  id: string;
+  title: string;
+}
+
+const videos: YouTubeVideo[] = [
   { id: 'OfcgeA-DZoI', title: 'MČR Czech Dance Tour 2022 - Sound of Silence' },
   { id: 'NthoQyz8U6w', title: 'MČR Czech Dance Tour 2022 - Almost There' },
   { id: 'zthpdkp7yHQ', title: 'MČR Czech Dance Tour 2022 - V dešti' },
@@ -18,13 +25,13 @@ const videos = [
 ];
 
 const YouTubeVideos = () => {
-  const [activeVideo, setActiveVideo] = useState(null);
-  const closeBtnRef = useRef(null);
-  const lastFocusedRef = useRef(null);
+  const [activeVideo, setActiveVideo] = useState<string | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const lastFocusedRef = useRef<FocusReturnTarget | null>(null);
 
   useScrollLock(activeVideo !== null);
 
-  const handleVideoClick = (videoId, triggerEl) => {
+  const handleVideoClick = (videoId: string, triggerEl?: HTMLElement) => {
     lastFocusedRef.current = triggerEl || document.activeElement;
     setActiveVideo(videoId);
   };
@@ -38,7 +45,7 @@ const YouTubeVideos = () => {
 
   useEffect(() => {
     if (!activeVideo) return undefined;
-    const handleKey = (e) => {
+    const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') closeVideo();
       else if (e.key === 'Tab') {
         e.preventDefault();

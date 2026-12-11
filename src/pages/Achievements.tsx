@@ -1,19 +1,26 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import './Achievements.css';
 import useScrollLock from '../hooks/useScrollLock';
+import type { FocusReturnTarget } from '../types';
 
-const achievementImages = Array.from({ length: 11 }, (_, i) =>
+interface AchievementsLightboxState {
+  isOpen: boolean;
+  /** Index into achievementImages. */
+  currentIndex: number;
+}
+
+const achievementImages: string[] = Array.from({ length: 11 }, (_, i) =>
   `/images/achievements/achievement${i + 1}.webp`
 );
 
 const Achievements = () => {
-  const [lightbox, setLightbox] = useState({ isOpen: false, currentIndex: 0 });
-  const closeBtnRef = useRef(null);
-  const lastFocusedRef = useRef(null);
+  const [lightbox, setLightbox] = useState<AchievementsLightboxState>({ isOpen: false, currentIndex: 0 });
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const lastFocusedRef = useRef<FocusReturnTarget | null>(null);
 
   useScrollLock(lightbox.isOpen);
 
-  const openLightbox = (index, triggerEl) => {
+  const openLightbox = (index: number, triggerEl?: HTMLElement) => {
     lastFocusedRef.current = triggerEl || document.activeElement;
     setLightbox({ isOpen: true, currentIndex: index });
   };
@@ -35,7 +42,7 @@ const Achievements = () => {
 
   useEffect(() => {
     if (!lightbox.isOpen) return undefined;
-    const handleKeyDown = (e) => {
+    const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') closeLightbox();
       else if (e.key === 'ArrowRight') nextImage();
       else if (e.key === 'ArrowLeft') prevImage();

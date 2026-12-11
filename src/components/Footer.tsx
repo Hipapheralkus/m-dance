@@ -1,8 +1,9 @@
-import React from 'react';
+import { useState } from 'react';
 import './Footer.css';
 
 const Footer = () => {
-  const currentYear = new Date().getFullYear();
+  // Read the clock once per mount (lazy initializer) instead of on every render
+  const [currentYear] = useState(() => new Date().getFullYear());
 
   return (
     <footer className="footer">
